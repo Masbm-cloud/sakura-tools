@@ -1,0 +1,5 @@
+# Clone lokal TradingView MCP server (di-setup via scripts/setup_tradingview_mcp.sh)
+tools/
+
+__pycache__/
+*.pyc
