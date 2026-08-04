@@ -1,0 +1,671 @@
+<title>Pola N + EMA 50 & 200 — Panduan per Sesi (M1)</title>
+
+<style>
+  :root {
+    --bg: #eef1f0;
+    --surface: #fbfcfc;
+    --surface-2: #e6eae9;
+    --line: #cfd7d6;
+    --line-soft: #dde3e2;
+    --text: #121a1c;
+    --muted: #5c6b6d;
+    --accent: #9a6c14;
+    --accent-soft: #b98a2c;
+    --sell: #a63a38;
+    --buy: #1c7359;
+
+    --font-display: ui-monospace, "SF Mono", SFMono-Regular, "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --font-body: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+
+    --step-0: 1.0625rem;
+    --step-1: 1.25rem;
+    --step-2: 1.5rem;
+    --step-3: 2rem;
+    --step-4: 2.75rem;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1315;
+      --surface: #141d20;
+      --surface-2: #1b2428;
+      --line: #2a3639;
+      --line-soft: #222d30;
+      --text: #e4ebe9;
+      --muted: #93a3a4;
+      --accent: #d7a545;
+      --accent-soft: #b98a2c;
+      --sell: #e2726c;
+      --buy: #4cb794;
+    }
+  }
+
+  :root[data-theme="light"] {
+    --bg: #eef1f0;
+    --surface: #fbfcfc;
+    --surface-2: #e6eae9;
+    --line: #cfd7d6;
+    --line-soft: #dde3e2;
+    --text: #121a1c;
+    --muted: #5c6b6d;
+    --accent: #9a6c14;
+    --accent-soft: #b98a2c;
+    --sell: #a63a38;
+    --buy: #1c7359;
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #0d1315;
+    --surface: #141d20;
+    --surface-2: #1b2428;
+    --line: #2a3639;
+    --line-soft: #222d30;
+    --text: #e4ebe9;
+    --muted: #93a3a4;
+    --accent: #d7a545;
+    --accent-soft: #b98a2c;
+    --sell: #e2726c;
+    --buy: #4cb794;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: var(--step-0);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    display: grid;
+    grid-template-columns: minmax(1.15rem, 1fr) min(64ch, 100%) minmax(1.15rem, 1fr);
+    row-gap: 1.15rem;
+    padding-block: 3rem 4.5rem;
+  }
+  .wrap > * { grid-column: 2; margin: 0; }
+  .wrap > .wide {
+    grid-column: 1 / -1;
+    width: min(1060px, 100% - 2.3rem);
+    margin-inline: auto;
+  }
+
+  /* ---------- type ---------- */
+  .eyebrow {
+    font-family: var(--font-display);
+    font-size: .72rem;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-size: clamp(1.9rem, 6vw, var(--step-4));
+    line-height: 1.05;
+    letter-spacing: -.02em;
+    text-wrap: balance;
+    font-weight: 700;
+    margin-block: .35rem .2rem;
+  }
+  h2 {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    line-height: 1.2;
+    letter-spacing: -.01em;
+    text-wrap: balance;
+    margin-block: 2.4rem .1rem;
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--line);
+  }
+  h3 {
+    font-family: var(--font-display);
+    font-size: 1.02rem;
+    letter-spacing: .01em;
+    margin-block: 1.5rem 0;
+  }
+  .lede {
+    font-size: var(--step-1);
+    line-height: 1.5;
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+  .meta {
+    font-family: var(--font-display);
+    font-size: .74rem;
+    letter-spacing: .06em;
+    color: var(--muted);
+    padding-top: .9rem;
+    margin-top: .6rem;
+    border-top: 1px solid var(--line);
+  }
+  p { text-wrap: pretty; }
+  strong { font-weight: 700; }
+  em.term { font-style: normal; font-family: var(--font-display); font-size: .92em; color: var(--accent); }
+  ul, ol { padding-left: 1.15rem; display: grid; gap: .4rem; }
+  li::marker { color: var(--accent-soft); }
+  code {
+    font-family: var(--font-display);
+    font-size: .88em;
+    background: var(--surface-2);
+    padding: .08em .34em;
+    border-radius: 2px;
+  }
+
+  /* ---------- figures ---------- */
+  figure {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 1.1rem 1.1rem .9rem;
+    margin-block: 1.1rem;
+    display: grid;
+    gap: .8rem;
+  }
+  figcaption {
+    font-family: var(--font-display);
+    font-size: .78rem;
+    line-height: 1.5;
+    color: var(--muted);
+    letter-spacing: .01em;
+  }
+  figcaption b { color: var(--text); font-weight: 700; }
+
+  .dg { width: 100%; height: auto; display: block; color: var(--text); overflow: visible; }
+  .dg .price { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+  .dg .price-thin { stroke-width: 1.7; }
+  .dg .ema200 { fill: none; stroke: var(--muted); stroke-width: 1.8; }
+  .dg .ema50 { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-dasharray: 6 4; }
+  .dg .band { fill: var(--accent); opacity: .12; }
+  .dg .lvl { fill: none; stroke-width: 1.3; stroke-dasharray: 7 5; }
+  .dg .lvl-sl { stroke: var(--sell); }
+  .dg .lvl-tp { stroke: var(--buy); }
+  .dg .lvl-en { stroke: currentColor; opacity: .75; }
+  .dg .zone-risk { fill: var(--sell); opacity: .14; }
+  .dg .zone-rew { fill: var(--buy); opacity: .14; }
+  .dg .hi { fill: var(--accent); opacity: .1; }
+  .dg .rail { stroke: var(--line); stroke-width: 1; }
+  .dg .frame { fill: none; stroke: var(--line); stroke-width: 1; }
+  .dg .lbl { font-family: var(--font-display); font-size: 12px; fill: var(--muted); }
+  .dg .lbl-s { font-family: var(--font-display); font-size: 10.5px; fill: var(--muted); letter-spacing: .04em; }
+  .dg .key { font-family: var(--font-display); font-size: 12px; fill: currentColor; font-weight: 700; }
+  .dg .key-sell { fill: var(--sell); }
+  .dg .key-buy { fill: var(--buy); }
+  .dg .key-acc { fill: var(--accent); }
+  .dg .badge { fill: var(--accent); }
+  .dg .badge-t { font-family: var(--font-display); font-size: 11px; font-weight: 700; fill: var(--bg); }
+  .dg .ah { fill: currentColor; }
+  .dg .ah-sell { fill: var(--sell); }
+  .dg .bar-asia { fill: var(--muted); opacity: .28; }
+  .dg .bar-ldn { fill: var(--accent); opacity: .5; }
+  .dg .bar-ny { fill: var(--accent); opacity: .3; }
+  .dg .vol { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; opacity: .8; }
+  .dg .vol-fill { fill: currentColor; opacity: .07; }
+
+  /* ---------- cards ---------- */
+  .cards {
+    display: grid;
+    gap: .75rem;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    margin-block: 1.1rem;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: .85rem .9rem 1rem;
+    display: grid;
+    gap: .3rem;
+    align-content: start;
+  }
+  .card .k {
+    font-family: var(--font-display);
+    font-size: .68rem;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .card .v { font-family: var(--font-display); font-size: 1.05rem; font-weight: 700; line-height: 1.2; }
+  .card .d { font-size: .95rem; line-height: 1.5; color: var(--muted); }
+
+  /* ---------- session blocks ---------- */
+  .ses {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    padding: 1rem 1.1rem 1.15rem;
+    margin-block: 1.1rem;
+    display: grid;
+    gap: .55rem;
+  }
+  .ses-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem .9rem;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .ses-name { font-family: var(--font-display); font-size: 1.15rem; font-weight: 700; letter-spacing: -.01em; }
+  .ses-time {
+    font-family: var(--font-display);
+    font-size: .82rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+  .verdict {
+    font-family: var(--font-display);
+    font-size: .68rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    padding: .18rem .5rem;
+    border: 1px solid currentColor;
+    white-space: nowrap;
+  }
+  .v-skip { color: var(--sell); }
+  .v-go { color: var(--buy); }
+  .v-care { color: var(--accent); }
+  .ses p { margin: 0; }
+  .ses ul { margin: .1rem 0 0; }
+  .ses .note {
+    font-size: .93rem;
+    color: var(--muted);
+    border-top: 1px solid var(--line-soft);
+    padding-top: .55rem;
+    margin-top: .25rem;
+  }
+
+  /* ---------- table ---------- */
+  .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); background: var(--surface); margin-block: 1.1rem; }
+  table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: .92rem; }
+  th, td { text-align: left; padding: .55rem .7rem; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+  thead th {
+    font-family: var(--font-display);
+    font-size: .68rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  tbody th { font-family: var(--font-display); font-weight: 700; white-space: nowrap; }
+  td.num { font-family: var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+
+  /* ---------- checklist ---------- */
+  .check { list-style: none; padding: 0; display: grid; gap: .5rem; margin-block: 1.1rem; }
+  .check li {
+    display: grid;
+    grid-template-columns: 1.5rem 1fr;
+    gap: .5rem;
+    align-items: baseline;
+    border-bottom: 1px solid var(--line-soft);
+    padding-bottom: .5rem;
+  }
+  .check li:last-child { border-bottom: 0; }
+  .check .n {
+    font-family: var(--font-display);
+    font-size: .78rem;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .callout {
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--sell);
+    background: var(--surface);
+    padding: .9rem 1rem;
+    margin-block: 1.1rem;
+    font-size: .97rem;
+  }
+  .callout .k {
+    font-family: var(--font-display);
+    font-size: .68rem;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--sell);
+    display: block;
+    margin-bottom: .3rem;
+  }
+
+  .foot {
+    font-size: .85rem;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+    padding-top: 1rem;
+    margin-top: 2.5rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .wrap > * { animation: rise .5s ease-out both; }
+    @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  }
+</style>
+
+<div class="wrap">
+
+  <p class="eyebrow">M1 · Intraday / Scalping</p>
+  <h1>Pola N + EMA 50 &amp; 200</h1>
+  <p class="lede">Pola N itu cuma nama lain dari <strong>tren yang bernapas</strong>: dorong — tarik napas — dorong lagi. EMA 50 &amp; 200 dipakai untuk memastikan napasnya ke arah yang sama. Di M1, yang menentukan pola ini jalan atau tidak bukan indikatornya — tapi <strong>sesi jam berapa kamu buka chart</strong>.</p>
+  <p class="meta">Semua jam dalam WIB (GMT+7) · patokan periode DST (Mar–Okt) · di luar itu geser +1 jam</p>
+
+  <h2>1. Bentuk polanya</h2>
+  <p>Gambar di postingan itu huruf N tegak — versi <strong>beli</strong>. Tapi captionnya bilang <em class="term">setup sell stop</em>, jadi yang dipakai versi kebalikannya: N terbalik. Tiga kaki, selalu:</p>
+  <ol>
+    <li><strong>Kaki 1 — impuls.</strong> Harga jatuh cepat, candle-nya panjang searah, menembus swing low sebelumnya.</li>
+    <li><strong>Kaki 2 — pullback.</strong> Harga naik balik pelan-pelan (candle kecil, ragu-ragu) sampai menyentuh area EMA 50.</li>
+    <li><strong>Kaki 3 — kelanjutan.</strong> Harga balik turun dan menembus dasar kaki 1. Di situlah <em class="term">sell stop</em> kamu kena.</li>
+  </ol>
+  <p>Yang bikin ini beda dari sekadar "jual waktu turun" adalah <strong>ordernya pending, bukan market</strong>. Sell stop dipasang beberapa pip di bawah swing low kaki 1, jadi kamu tidak masuk selama pullback masih berlangsung — kamu baru masuk kalau pasar membuktikan sendiri bahwa pullback-nya sudah selesai. Kalau pullback ternyata berbalik jadi reversal, ordermu tidak pernah kena dan kamu rugi nol.</p>
+
+  <figure class="wide">
+    <svg class="dg" viewBox="0 0 900 470" role="img" aria-label="Anatomi pola N terbalik untuk setup sell: kaki impuls turun, pullback naik menyentuh EMA 50, lalu tembus ke bawah memicu sell stop; stop loss di atas high pullback dan take profit di jarak dua kali risiko.">
+      <defs>
+        <marker id="f1-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path class="ah" d="M0,0 L10,5 L0,10 z" />
+        </marker>
+        <marker id="f1-ah-sell" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path class="ah-sell" d="M0,0 L10,5 L0,10 z" />
+        </marker>
+      </defs>
+
+      <!-- pita EMA 50-200 -->
+      <path class="band" d="M60,45 C260,105 540,175 790,250 L790,295 C540,215 260,140 60,80 Z" />
+      <path class="ema200" d="M60,45 C260,105 540,175 790,250" />
+      <path class="ema50" d="M60,80 C260,140 540,215 790,295" />
+      <text class="lbl-s" x="795" y="252">EMA 200</text>
+      <text class="lbl-s" x="795" y="299">EMA 50</text>
+
+      <!-- level -->
+      <path class="lvl lvl-sl" d="M215,144 L800,144" />
+      <path class="lvl lvl-en" d="M150,220 L800,220" />
+      <path class="lvl lvl-tp" d="M400,372 L800,372" />
+
+      <!-- kotak risk / reward -->
+      <rect class="zone-risk" x="812" y="144" width="26" height="76" />
+      <rect class="zone-rew" x="812" y="220" width="26" height="152" />
+      <text class="key key-sell" x="845" y="187">1R</text>
+      <text class="key key-buy" x="845" y="301">2R</text>
+
+      <!-- harga -->
+      <path class="price" d="M70,60 L150,120 L215,210 L270,175 L310,162 L350,192 L390,168 L440,222 L490,205 L560,292 L610,266 L700,372 L760,344" />
+
+      <!-- penanda entry -->
+      <path class="ah-sell" d="M440,214 L448,200 L432,200 Z" />
+
+      <!-- label level -->
+      <text class="key key-sell" x="222" y="137">SL — di atas high pullback + buffer spread</text>
+      <text class="key" x="158" y="213">SELL STOP — 2–3 pip di bawah swing low kaki 1</text>
+      <text class="key key-buy" x="407" y="365">TP — 2× jarak SL (RR 1:2)</text>
+
+      <!-- badge langkah -->
+      <circle class="badge" cx="140" cy="178" r="11" /><text class="badge-t" x="140" y="182" text-anchor="middle">1</text>
+      <circle class="badge" cx="286" cy="140" r="11" /><text class="badge-t" x="286" y="144" text-anchor="middle">2</text>
+      <circle class="badge" cx="466" cy="258" r="11" /><text class="badge-t" x="466" y="262" text-anchor="middle">3</text>
+
+      <text class="lbl" x="90" y="248">impuls turun</text>
+      <text class="lbl" x="258" y="118">pullback ke EMA 50</text>
+      <text class="lbl" x="484" y="262">break → order kena</text>
+
+      <!-- catatan pullback tidak boleh tembus ema200 -->
+      <path class="ah" d="M310,155 L310,124" stroke="currentColor" stroke-width="1.3" marker-end="url(#f1-ah)" fill="none" />
+      <text class="lbl-s" x="318" y="112">pullback berhenti di pita EMA —</text>
+      <text class="lbl-s" x="318" y="125">tembus di atas EMA 200 = pola batal</text>
+
+      <line class="rail" x1="60" y1="430" x2="840" y2="430" />
+      <text class="lbl-s" x="60" y="450">WAKTU →  satu pola N di M1 biasanya selesai dalam 15–40 menit</text>
+    </svg>
+    <figcaption><b>Anatomi setup sell.</b> Risiko diukur dari sell stop ke SL (1R); target dipatok dua kali jarak itu (2R). Dengan RR 1:2, win rate 40% pun masih profit — itu sebabnya angka RR-nya disebut duluan di caption, bukan akurasinya.</figcaption>
+  </figure>
+
+  <div class="cards">
+    <div class="card">
+      <span class="k">Syarat 1 — arah</span>
+      <span class="v">EMA 50 &lt; EMA 200</span>
+      <span class="d">Untuk sell: EMA 50 harus di bawah EMA 200 dan keduanya <strong>miring turun</strong>. Datar = tidak ada tren = pola N-nya bohong.</span>
+    </div>
+    <div class="card">
+      <span class="k">Syarat 2 — posisi</span>
+      <span class="v">Pullback masuk pita</span>
+      <span class="d">Kaki 2 harus menyentuh area antara EMA 50 dan EMA 200. Kalau pullback-nya cetek dan tidak sampai EMA, momentumnya belum reset.</span>
+    </div>
+    <div class="card">
+      <span class="k">Syarat 3 — batas</span>
+      <span class="v">Body tutup ≤ EMA 200</span>
+      <span class="d">Kalau ada candle tutup di atas EMA 200, batalkan order pending-nya. Itu bukan pullback lagi, itu perubahan arah.</span>
+    </div>
+  </div>
+
+  <h2>2. Kenapa harus dipecah per sesi</h2>
+  <p>Ini bagian yang paling sering dilewat orang. Di timeframe M1, <strong>EMA 200 cuma "mengingat" 200 menit terakhir</strong> — sekitar 3 jam 20 menit. EMA 50 bahkan cuma 50 menit. Artinya kedua garis itu bukan gambaran tren harian; keduanya adalah gambaran <strong>sesi yang sedang berjalan</strong>.</p>
+  <p>Konsekuensinya dua:</p>
+  <ul>
+    <li>Setiap sesi punya EMA-nya sendiri. Tren London tidak terlihat di EMA saat sesi Asia, karena datanya belum masuk.</li>
+    <li>Di <strong>30–60 menit pertama pergantian sesi</strong>, EMA masih membawa DNA sesi sebelumnya. Garisnya masih menggambarkan pasar yang sudah tidak ada. Ini jam paling rawan sinyal palsu — tunggu sampai EMA selesai menyesuaikan.</li>
+  </ul>
+
+  <figure class="wide">
+    <svg class="dg" viewBox="0 0 900 290" role="img" aria-label="Garis waktu 24 jam WIB: volatilitas rendah saat sesi Asia, melonjak saat pembukaan London jam 14, dan puncaknya di overlap London–New York jam 19 sampai 22.">
+      <!-- sorot overlap -->
+      <rect class="hi" x="677.5" y="30" width="97.5" height="185" />
+      <text class="lbl-s key-acc" x="726" y="24" text-anchor="middle">OVERLAP</text>
+
+      <!-- kurva volatilitas -->
+      <path class="vol-fill" d="M60,84 L125,90 L190,96 L255,93 L287,78 L352,81 L417,87 L482,84 L515,54 L547,60 L612,69 L677,48 L694,45 L742,57 L775,75 L807,87 L840,87 L840,105 L60,105 Z" />
+      <polyline class="vol" points="60,84 125,90 190,96 255,93 287,78 352,81 417,87 482,84 515,54 547,60 612,69 677,48 694,45 742,57 775,75 807,87 840,87" />
+      <text class="lbl-s" x="60" y="44">VOLATILITAS RATA-RATA</text>
+
+      <!-- baris sesi -->
+      <rect class="bar-asia" x="287.5" y="122" width="260" height="24" />
+      <text class="lbl-s" x="295" y="138">ASIA / TOKYO  07–15</text>
+
+      <rect class="bar-ldn" x="515" y="154" width="260" height="24" />
+      <text class="lbl-s" x="523" y="170">LONDON  14–22</text>
+
+      <rect class="bar-ny" x="677.5" y="186" width="162.5" height="24" />
+      <rect class="bar-ny" x="60" y="186" width="130" height="24" />
+      <text class="lbl-s" x="685" y="202">NEW YORK  19–04</text>
+      <text class="lbl-s" x="68" y="202">NY (lanjutan)</text>
+
+      <!-- penanda -->
+      <path class="lvl lvl-sl" d="M190,118 L190,215" />
+      <text class="lbl-s" x="196" y="230">04.00 rollover · spread melebar</text>
+      <path class="lvl lvl-sl" d="M693.75,110 L693.75,215" />
+      <text class="lbl-s" x="700" y="118">19.30 news AS</text>
+
+      <!-- sumbu -->
+      <line class="rail" x1="60" y1="215" x2="840" y2="215" />
+      <g class="lbl-s">
+        <text x="60" y="234" text-anchor="middle">00</text>
+        <text x="125" y="234" text-anchor="middle">02</text>
+        <text x="190" y="234" text-anchor="middle">04</text>
+        <text x="255" y="234" text-anchor="middle">06</text>
+        <text x="320" y="234" text-anchor="middle">08</text>
+        <text x="385" y="234" text-anchor="middle">10</text>
+        <text x="450" y="234" text-anchor="middle">12</text>
+        <text x="515" y="234" text-anchor="middle">14</text>
+        <text x="580" y="234" text-anchor="middle">16</text>
+        <text x="645" y="234" text-anchor="middle">18</text>
+        <text x="710" y="234" text-anchor="middle">20</text>
+        <text x="775" y="234" text-anchor="middle">22</text>
+        <text x="840" y="234" text-anchor="middle">24</text>
+      </g>
+      <text class="lbl-s" x="60" y="262">JAM WIB</text>
+      <text class="lbl-s" x="840" y="262" text-anchor="end">jam mundur 1 saat DST berakhir (Nov–Mar)</text>
+    </svg>
+    <figcaption><b>Dua gunung, satu lembah.</b> Pola N butuh dorongan searah yang bertahan beberapa menit — itu hanya tersedia di dua puncak: pembukaan London (14.00) dan overlap London–New York (19.00–22.00). Sisanya pasar bergerak dengan tenaga yang tidak cukup untuk menyelesaikan kaki ketiga.</figcaption>
+  </figure>
+
+  <figure class="wide">
+    <svg class="dg" viewBox="0 0 900 320" role="img" aria-label="Perbandingan perilaku EMA 50 dan 200 di tiga sesi: di Asia kedua garis mendatar dan saling silang sehingga pola N gagal, di London garis melebar rapi sehingga pola N valid, di overlap New York garis curam tapi ada lonjakan berita.">
+      <!-- PANEL A: ASIA -->
+      <g>
+        <rect class="frame" x="10" y="34" width="270" height="200" />
+        <text class="lbl-s key-acc" x="10" y="24">ASIA · EMA SALING SILANG</text>
+        <path class="ema200" d="M30,130 C100,125 190,135 260,130" />
+        <path class="ema50" d="M30,138 C80,118 140,148 200,120 C230,108 250,138 260,128" />
+        <path class="price price-thin" d="M32,140 L55,116 L75,142 L98,120 L118,146 L142,118 L162,144 L185,120 L205,148 L228,124 L250,142 L262,126" />
+        <text class="key key-sell" x="30" y="196">✕ kaki ke-3 tidak pernah jadi</text>
+        <text class="lbl-s" x="30" y="214">harga bolak-balik menembus kedua EMA</text>
+      </g>
+
+      <!-- PANEL B: LONDON -->
+      <g transform="translate(305,0)">
+        <rect class="frame" x="10" y="34" width="270" height="200" />
+        <text class="lbl-s key-acc" x="10" y="24">LONDON · EMA MELEBAR</text>
+        <path class="ema200" d="M30,70 C100,95 190,120 260,150" />
+        <path class="ema50" d="M30,88 C100,115 190,140 260,172" />
+        <path class="price price-thin" d="M32,58 L70,140 L100,110 L130,150 L160,132 L200,190 L235,175 L262,212" />
+        <text class="key key-buy" x="30" y="196">✓ N bersih, SL sempit</text>
+        <text class="lbl-s" x="30" y="214">pullback mentok di EMA 50 lalu lanjut</text>
+      </g>
+
+      <!-- PANEL C: NY OVERLAP -->
+      <g transform="translate(610,0)">
+        <rect class="frame" x="10" y="34" width="270" height="200" />
+        <text class="lbl-s key-acc" x="10" y="24">OVERLAP NY · CURAM + SPIKE</text>
+        <path class="ema200" d="M30,62 C100,92 190,132 260,168" />
+        <path class="ema50" d="M30,80 C100,118 190,160 260,198" />
+        <path class="price price-thin" d="M32,55 L58,74 L62,150 L88,98 L112,126 L142,104 L176,182 L214,160 L262,220" />
+        <path class="lvl lvl-sl" d="M62,44 L62,150" />
+        <text class="lbl-s" x="68" y="52">spike news</text>
+        <text class="key key-acc" x="30" y="196">✓ tapi SL harus dilebarkan</text>
+        <text class="lbl-s" x="30" y="214">jangan pasang pending menjelang rilis data</text>
+      </g>
+
+      <line class="rail" x1="10" y1="262" x2="890" y2="262" />
+      <text class="lbl-s" x="10" y="282">Garis putus-putus emas = EMA 50 · garis solid abu = EMA 200 · garis tipis = harga</text>
+    </svg>
+    <figcaption><b>Indikatornya sama, hasilnya beda.</b> Yang berubah antar sesi bukan settingan EMA, tapi jarak antar keduanya. Pita EMA yang mengempis adalah cara pasar bilang "belum ada arah" — dan pola N butuh arah untuk kaki ketiganya.</figcaption>
+  </figure>
+
+  <h2>3. Sesi per sesi</h2>
+
+  <div class="ses">
+    <div class="ses-head">
+      <span class="ses-name">Asia / Tokyo</span>
+      <span class="verdict v-skip">Umumnya lewati</span>
+    </div>
+    <p class="ses-time">07.00 – 15.00 WIB · puncak likuiditas 07.00 – 10.00</p>
+    <p>Pasar bergerak dalam kotak. EMA 50 dan 200 saling silang dan mendatar, jadi syarat pertama pola N sering tidak pernah terpenuhi. Yang terlihat seperti impuls biasanya cuma satu candle nyasar, lalu harga balik ke tengah range.</p>
+    <ul>
+      <li>Kalau tetap mau main: <strong>hanya di pair JPY dan AUD</strong> (USD/JPY, AUD/JPY, AUD/USD) — di situ Asia punya tenaga sendiri.</li>
+      <li>Target dikecilkan: SL 5–7 pip, TP 10–14 pip. Jangan pakai target London di jam Asia.</li>
+      <li>EUR/USD dan GBP/USD di jam ini praktis mati — spread lebih besar dari gerakannya.</li>
+    </ul>
+    <p class="note">Gunanya sesi Asia bukan untuk entry, tapi untuk <strong>menandai high dan low range-nya</strong>. Dua level itu yang nanti disapu London.</p>
+  </div>
+
+  <div class="ses">
+    <div class="ses-head">
+      <span class="ses-name">London</span>
+      <span class="verdict v-go">Jam terbaik</span>
+    </div>
+    <p class="ses-time">14.00 – 22.00 WIB · jendela emas 14.30 – 17.00</p>
+    <p>Ini rumah alaminya pola N. Volume masuk besar, tren M1 bisa bertahan 30–60 menit, dan pita EMA melebar rapi sehingga pullback punya tempat mendarat yang jelas.</p>
+    <ul>
+      <li><strong>Tunggu 15–30 menit pertama lewat.</strong> Jam 14.00–14.30 biasanya London menyapu high/low range Asia dulu. Sapuan itu palsu — tapi arah <em>setelah</em> sapuan itu biasanya arah yang benar untuk 2–3 jam ke depan.</li>
+      <li>Setelah EMA 50 dan 200 melebar dan searah, ambil <strong>setiap</strong> pola N yang muncul di arah itu sampai polanya berhenti valid. Jangan cherry-picking.</li>
+      <li>SL 8–12 pip, TP 16–24 pip di EUR/USD dan GBP/USD.</li>
+    </ul>
+    <p class="note">Kalau dalam sehari cuma boleh buka chart satu jam, jam itu adalah 14.30–15.30 WIB.</p>
+  </div>
+
+  <div class="ses">
+    <div class="ses-head">
+      <span class="ses-name">New York + Overlap</span>
+      <span class="verdict v-care">Kuat, tapi berbahaya</span>
+    </div>
+    <p class="ses-time">19.00 – 04.00 WIB · overlap dengan London 19.00 – 22.00</p>
+    <p>Likuiditas tertinggi seharian. Pola N-nya besar dan cepat sampai target — tapi kakinya juga lebih lebar, jadi SL yang biasa dipakai di London akan kena sapu di sini.</p>
+    <ul>
+      <li><strong>Jam 19.30 WIB adalah jam rilis data AS</strong> (NFP, CPI, klaim pengangguran). Batalkan semua order pending 15 menit sebelumnya. Sell stop yang menganggur saat rilis akan kena di harga yang tidak kamu pilih — slippage-nya bisa berkali lipat dari SL kamu.</li>
+      <li>Lebarkan SL jadi 10–15 pip dan TP 20–30 pip. RR-nya tetap 1:2, cuma skalanya yang naik.</li>
+      <li><strong>Setelah 22.00 WIB London tutup</strong> dan pasar langsung menipis. Sisa sesi NY sampai 04.00 penuh gerakan tanpa arah — perlakukan seperti sesi Asia.</li>
+    </ul>
+    <p class="note">Jam 04.00 WIB adalah rollover harian: spread bisa melebar 5–10× selama beberapa menit. Tidak ada setup apa pun yang layak dibuka di jam itu.</p>
+  </div>
+
+  <h2>4. Ringkasan parameter</h2>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Sesi</th>
+          <th scope="col">Jam WIB</th>
+          <th scope="col">Kondisi EMA</th>
+          <th scope="col">SL / TP</th>
+          <th scope="col">Pair</th>
+          <th scope="col">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Asia</th>
+          <td class="num">07–15</td>
+          <td>Mendatar, saling silang</td>
+          <td class="num">5–7 / 10–14</td>
+          <td>JPY, AUD</td>
+          <td>Tandai range, jangan entry</td>
+        </tr>
+        <tr>
+          <th scope="row">London open</th>
+          <td class="num">14.30–17</td>
+          <td>Melebar, miring tajam</td>
+          <td class="num">8–12 / 16–24</td>
+          <td>EU, GU</td>
+          <td>Ambil semua N searah</td>
+        </tr>
+        <tr>
+          <th scope="row">London siang</th>
+          <td class="num">17–19</td>
+          <td>Mulai mengempis</td>
+          <td class="num">8–10 / 16–20</td>
+          <td>EU, GU</td>
+          <td>Selektif, kurangi ukuran</td>
+        </tr>
+        <tr>
+          <th scope="row">Overlap NY</th>
+          <td class="num">19–22</td>
+          <td>Curam, banyak spike</td>
+          <td class="num">10–15 / 20–30</td>
+          <td>EU, GU, UJ</td>
+          <td>Entry, hindari jam news</td>
+        </tr>
+        <tr>
+          <th scope="row">NY sore</th>
+          <td class="num">22–04</td>
+          <td>Menipis, arah acak</td>
+          <td class="num">—</td>
+          <td>—</td>
+          <td>Tutup laptop</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Angka pip di atas patokan awal untuk EUR/USD dan GBP/USD. Cara jujurnya: ukur ATR M1 di jam yang kamu incar selama seminggu, lalu pakai <strong>1,5× ATR</strong> sebagai SL — itu menyesuaikan sendiri per sesi dan per pair, tanpa perlu tabel.</p>
+
+  <h2>5. Catatan prop firm</h2>
+  <p>Caption aslinya menyebut prop firm, dan itu mengubah beberapa hal. Bukan strateginya yang berubah — tapi batasan di sekitarnya:</p>
+  <ul>
+    <li><strong>Daily drawdown adalah musuh utama scalper M1.</strong> Dengan RR 1:2 dan risiko 0,5% per posisi, kamu punya ruang 8 kali salah beruntun sebelum menyentuh batas 4%. Itu terdengar banyak sampai kamu ketemu satu sesi Asia yang choppy.</li>
+    <li><strong>Batas jumlah entry per sesi.</strong> Tetapkan sendiri: maksimum 3 setup per sesi, dan berhenti setelah 2 kali kalah beruntun. Pola N di M1 muncul puluhan kali sehari — sebagian besar di jam yang salah.</li>
+    <li><strong>Aturan konsistensi.</strong> Banyak firm menolak payout kalau satu hari menyumbang porsi profit terlalu besar. Artinya sesi overlap yang "jackpot" justru bisa merusak kelulusan — pakai ukuran lot yang sama di semua sesi.</li>
+    <li><strong>Aturan news.</strong> Sebagian firm melarang posisi terbuka ±2 menit di sekitar rilis berita berdampak tinggi. Sell stop pending yang tereksekusi sendiri saat rilis tetap dihitung pelanggaran — makanya batalkan pending, jangan cuma "tidak entry manual".</li>
+  </ul>
+
+  <div class="callout">
+    <span class="k">Biaya yang paling sering dilupakan</span>
+    Di M1, spread bukan detail. Kalau spread EUR/USD 1,2 pip dan TP kamu 16 pip, biaya itu 7,5% dari target — setiap trade. Di sesi Asia dengan TP 10 pip, biayanya jadi 12%. Ini alasan matematis kenapa pola N sesi Asia lebih sulit menguntungkan, terlepas dari sebagus apa polanya.
+  </div>
+
+  <h2>6. Urutan sebelum pasang order</h2>
+  <ol class="check">
+    <li><span class="n">01</span><span>Jam berapa sekarang? Kalau di luar 14.30–17.00 atau 19.00–22.00 WIB, alasan untuk entry harus lebih kuat dari biasanya.</span></li>
+    <li><span class="n">02</span><span>EMA 50 di bawah EMA 200 (untuk sell), keduanya miring, dan jaraknya melebar — bukan mengempis.</span></li>
+    <li><span class="n">03</span><span>Kaki 1 sudah menembus swing low sebelumnya. Kalau belum, itu bukan impuls, itu masih range.</span></li>
+    <li><span class="n">04</span><span>Kaki 2 sudah masuk pita EMA dan tidak ada candle yang tutup di atas EMA 200.</span></li>
+    <li><span class="n">05</span><span>Sell stop 2–3 pip di bawah swing low kaki 1. SL di atas high pullback plus buffer spread. TP dua kali jarak SL.</span></li>
+    <li><span class="n">06</span><span>Cek kalender: ada rilis data dalam 30 menit ke depan? Kalau ya, tunda.</span></li>
+    <li><span class="n">07</span><span>Order tidak kena dalam 15 menit? Batalkan. Pullback yang kelamaan sudah berubah jadi reversal.</span></li>
+  </ol>
+
+  <p class="foot">Materi edukasi, bukan saran finansial. Semua angka di sini titik awal untuk diuji, bukan hasil final — backtest dulu minimal 100 setup per sesi di akun demo sebelum dipakai di challenge prop firm mana pun.</p>
+
+</div>
