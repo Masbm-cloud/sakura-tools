@@ -1,0 +1,235 @@
+//@version=6
+// ============================================================================
+//  IFVG NAS100 — Inverse Fair Value Gap, disetel untuk NASDAQ 100
+//  (NAS100 / US100 / USTEC / NQ / MNQ)
+//
+//  Alur:
+//   1. FVG terbentuk (gap 3 candle) dan lolos filter ukuran (poin & ATR).
+//   2. Candle close menembus FVG ke sisi sebaliknya → FVG berubah jadi IFVG.
+//        FVG bullish jebol ke bawah = IFVG bearish (resisten, cari SELL)
+//        FVG bearish jebol ke atas  = IFVG bullish (support, cari BUY)
+//   3. Sinyal keluar saat harga retest IFVG lalu close menolak (mode "Retest"),
+//      atau langsung di candle inversi (mode "Inversi").
+//
+//  Jam sesi pakai zona waktu New York, jadi pergeseran DST AS ikut otomatis.
+//  Semua logika jalan di candle yang sudah close — sinyal tidak repaint.
+// ============================================================================
+indicator("IFVG NAS100", "IFVG NAS100", overlay = true, max_boxes_count = 500, max_lines_count = 500, max_labels_count = 500)
+
+const string TZ = "America/New_York"
+
+// ───────────────────────────── Input ─────────────────────────────
+const string G_FVG = "Deteksi FVG"
+float minGapPts = input.float(4.0, "Gap minimum (poin)", minval = 0, step = 0.5, group = G_FVG, tooltip = "Di NAS100 1 poin = 1,0 harga (21500 → 21501). Gap yang lebih kecil diabaikan.")
+float minGapAtr = input.float(0.3, "Gap minimum (× ATR)", minval = 0, step = 0.05, group = G_FVG, tooltip = "Filter kedua yang ikut menyesuaikan volatilitas. Yang dipakai adalah yang lebih besar dari dua filter ini.")
+int   atrLen    = input.int(14, "Panjang ATR", minval = 1, group = G_FVG)
+int   maxAge    = input.int(90, "Umur maksimum FVG (bar)", minval = 5, group = G_FVG, tooltip = "FVG yang belum diinversi setelah sekian bar dibuang.")
+int   maxFvg    = input.int(40, "Maks FVG aktif", minval = 5, maxval = 150, group = G_FVG)
+bool  skipHalt  = input.bool(true, "Abaikan gap jeda harian / weekend", group = G_FVG, tooltip = "NAS100 berhenti 1 jam tiap hari (17.00–18.00 NY) dan libur weekend. Gap harga di jeda itu bukan FVG hasil displacement, jadi dibuang.")
+bool  showFvg   = input.bool(true, "Tampilkan FVG sebelum inversi", group = G_FVG)
+
+const string G_ENT = "Entry"
+string entryMode = input.string("Retest", "Mode entry", options = ["Retest", "Inversi"], group = G_ENT, tooltip = "Retest: tunggu harga kembali menyentuh IFVG lalu close menolak (lebih selektif).\nInversi: sinyal langsung di candle yang menembus FVG (lebih cepat, SL lebih lebar).")
+int   retestBars = input.int(30, "Batas waktu retest (bar)", minval = 1, group = G_ENT, tooltip = "IFVG yang tidak di-retest dalam sekian bar setelah inversi dianggap basi.")
+float slBufPts   = input.float(5.0, "Buffer SL (poin)", minval = 0, step = 0.5, group = G_ENT, tooltip = "Jarak SL di luar ujung IFVG / ekor candle sinyal. Sudah termasuk spread (NAS100 umumnya 1–2 poin).")
+float maxSlPts   = input.float(60.0, "SL maksimum (poin)", minval = 0, step = 5, group = G_ENT, tooltip = "Sinyal dengan SL lebih lebar dari ini dilewati. 0 = tanpa batas.")
+float rr         = input.float(2.0, "Risk : Reward", minval = 0.5, step = 0.25, group = G_ENT)
+int   maxPerDay  = input.int(3, "Maks sinyal per hari", minval = 0, group = G_ENT, tooltip = "Dihitung per hari kalender New York. 0 = tanpa batas.")
+
+const string G_SES = "Sesi (jam New York — DST otomatis)"
+bool   useSess    = input.bool(true, "Sinyal hanya di dalam sesi terpilih", group = G_SES)
+bool   useAM      = input.bool(true, "NY AM", inline = "am", group = G_SES)
+string sessAM     = input.session("0930-1100", "", inline = "am", group = G_SES, tooltip = "09.30–11.00 NY = 20.30–22.00 WIB saat DST AS (Mar–Nov), 21.30–23.00 WIB di luar DST.")
+bool   usePM      = input.bool(false, "NY PM", inline = "pm", group = G_SES)
+string sessPM     = input.session("1330-1600", "", inline = "pm", group = G_SES, tooltip = "13.30–16.00 NY = 00.30–03.00 WIB saat DST AS.")
+bool   useLDN     = input.bool(false, "London", inline = "ldn", group = G_SES)
+string sessLDN    = input.session("0300-0500", "", inline = "ldn", group = G_SES, tooltip = "03.00–05.00 NY = 14.00–16.00 WIB saat DST AS.")
+bool   showSessBg = input.bool(true, "Warnai latar sesi", group = G_SES)
+
+const string G_RSK = "Risiko & lot"
+float riskUsd  = input.float(100.0, "Risiko per trade ($)", minval = 0, group = G_RSK)
+float usdPerPt = input.float(1.0, "Nilai $ per poin per 1 lot", minval = 0, step = 0.1, group = G_RSK, tooltip = "Cek spesifikasi kontrak broker / prop firm. CFD NAS100 umumnya $1 per poin per lot (ada yang $10 atau $20). Futures NQ = $20, MNQ = $2 per poin per kontrak.")
+
+const string G_VIS = "Tampilan"
+color colBull   = input.color(#089981, "Bullish", inline = "c", group = G_VIS)
+color colBear   = input.color(#f23645, "Bearish", inline = "c", group = G_VIS)
+int   lineLen   = input.int(20, "Panjang garis Entry/SL/TP (bar)", minval = 1, group = G_VIS)
+bool  showStats = input.bool(true, "Tabel statistik sinyal", group = G_VIS)
+
+// ───────────────────────────── Tipe & state ─────────────────────────────
+type Zone
+    float top
+    float btm
+    bool  bull          // arah FVG asli; IFVG-nya berlawanan
+    int   born          // bar_index saat FVG terkonfirmasi
+    int   invBar = na   // bar_index saat inversi
+    box   bx
+
+type Trade
+    bool  isBuy
+    float entry
+    float sl
+    float tp
+
+var array<Zone>  fvgs   = array.new<Zone>()   // FVG yang belum diinversi
+var array<Zone>  ifvgs  = array.new<Zone>()   // IFVG yang masih menunggu retest
+var array<Trade> trades = array.new<Trade>()  // sinyal yang belum kena SL / TP
+var int nSignal  = 0
+var int nWin     = 0
+var int nLoss    = 0
+var int sigToday = 0
+
+// ───────────────────────────── Kondisi per bar ─────────────────────────────
+float atr = ta.atr(atrLen)
+
+bool inAM   = not na(time(timeframe.period, sessAM, TZ))
+bool inPM   = not na(time(timeframe.period, sessPM, TZ))
+bool inLDN  = not na(time(timeframe.period, sessLDN, TZ))
+bool inSess = (useAM and inAM) or (usePM and inPM) or (useLDN and inLDN)
+bool sessOk = not useSess or inSess
+bgcolor(showSessBg and inSess ? color.new(color.blue, 94) : na, title = "Latar sesi")
+
+bool newDay = ta.change(dayofmonth(time, TZ)) != 0
+if newDay
+    sigToday := 0
+
+// Tiga candle pembentuk FVG harus berurutan tanpa jeda pasar di antaranya.
+bool contiguous = time - time[2] <= 2 * timeframe.in_seconds(timeframe.period) * 1000
+
+// Hitung SL/TP/lot, gambar label + garis. Mengembalikan na kalau SL terlalu lebar.
+makeSignal(bool isBuy, Zone z) =>
+    float entry = close
+    float sl    = isBuy ? math.min(z.btm, low) - slBufPts : math.max(z.top, high) + slBufPts
+    float risk  = math.abs(entry - sl)
+    Trade t = na
+    if risk > 0 and (maxSlPts <= 0 or risk <= maxSlPts)
+        float tp  = isBuy ? entry + rr * risk : entry - rr * risk
+        float lot = usdPerPt > 0 ? math.floor(riskUsd / (risk * usdPerPt) * 100) / 100.0 : na
+        string txt = (isBuy ? "BUY" : "SELL") + " IFVG" + "\nE   " + str.tostring(entry, format.mintick) + "\nSL  " + str.tostring(sl, format.mintick) + "  (" + str.tostring(risk, "#.#") + " pt)" + "\nTP  " + str.tostring(tp, format.mintick) + "\nLot " + (na(lot) ? "-" : str.tostring(lot, "#.##"))
+        label.new(bar_index, isBuy ? low : high, txt, style = isBuy ? label.style_label_up : label.style_label_down, color = isBuy ? colBull : colBear, textcolor = color.white, size = size.small, textalign = text.align_left)
+        line.new(bar_index, entry, bar_index + lineLen, entry, color = color.gray)
+        line.new(bar_index, sl, bar_index + lineLen, sl, color = colBear, style = line.style_dashed)
+        line.new(bar_index, tp, bar_index + lineLen, tp, color = colBull, style = line.style_dashed)
+        t := Trade.new(isBuy, entry, sl, tp)
+    t
+
+bool buySig  = false
+bool sellSig = false
+
+if barstate.isconfirmed
+    // 1) Trade yang masih jalan (untuk tabel statistik).
+    //    SL dan TP tersentuh di candle yang sama → dihitung kalah (konservatif).
+    if trades.size() > 0
+        for i = trades.size() - 1 to 0
+            Trade t = trades.get(i)
+            bool hitSl = t.isBuy ? low <= t.sl : high >= t.sl
+            bool hitTp = t.isBuy ? high >= t.tp : low <= t.tp
+            if hitSl
+                nLoss += 1
+                trades.remove(i)
+            else if hitTp
+                nWin += 1
+                trades.remove(i)
+
+    // Kandidat sinyal bar ini: maksimal satu per arah.
+    Zone buyCand  = na
+    Zone sellCand = na
+
+    // 2) IFVG yang sudah ada: batal, basi, atau retest.
+    if ifvgs.size() > 0
+        for i = ifvgs.size() - 1 to 0
+            Zone z = ifvgs.get(i)
+            bool isBuy   = not z.bull
+            bool broken  = isBuy ? close < z.btm : close > z.top
+            bool expired = bar_index - z.invBar > retestBars
+            z.bx.set_right(bar_index)
+            if broken or expired
+                if broken
+                    z.bx.set_bgcolor(color.new(isBuy ? colBull : colBear, 94))
+                    z.bx.set_border_style(line.style_dotted)
+                ifvgs.remove(i)
+            else if entryMode == "Retest"
+                bool touched  = isBuy ? low <= z.top : high >= z.btm
+                bool rejected = isBuy ? close > z.top : close < z.btm
+                if touched and rejected
+                    ifvgs.remove(i)   // satu IFVG hanya dipakai sekali
+                    if isBuy and na(buyCand)
+                        buyCand := z
+                    else if not isBuy and na(sellCand)
+                        sellCand := z
+
+    // 3) FVG aktif: inversi atau kadaluarsa.
+    if fvgs.size() > 0
+        for i = fvgs.size() - 1 to 0
+            Zone z = fvgs.get(i)
+            bool inverted = z.bull ? close < z.btm : close > z.top
+            if inverted
+                color c = z.bull ? colBear : colBull
+                z.invBar := bar_index
+                z.bx.set_right(bar_index)
+                z.bx.set_bgcolor(color.new(c, 80))
+                z.bx.set_border_color(c)
+                z.bx.set_border_style(line.style_solid)
+                z.bx.set_text("IFVG")
+                z.bx.set_text_color(c)
+                fvgs.remove(i)
+                ifvgs.push(z)
+                if entryMode == "Inversi"
+                    if z.bull and na(sellCand)
+                        sellCand := z
+                    else if not z.bull and na(buyCand)
+                        buyCand := z
+            else if bar_index - z.born > maxAge
+                z.bx.delete()
+                fvgs.remove(i)
+            else
+                z.bx.set_right(bar_index)
+
+    // 4) FVG baru dari tiga candle terakhir.
+    float minSize = math.max(minGapPts, minGapAtr * atr)
+    bool  gapOk   = not skipHalt or contiguous
+    color fvgBg   = color.new(color.gray, showFvg ? 85 : 100)
+    color fvgBd   = color.new(color.gray, showFvg ? 60 : 100)
+    if gapOk and low > high[2] and low - high[2] >= minSize
+        box b = box.new(bar_index - 2, low, bar_index, high[2], border_color = fvgBd, bgcolor = fvgBg, border_style = line.style_dashed, text_size = size.tiny, text_halign = text.align_right)
+        fvgs.push(Zone.new(top = low, btm = high[2], bull = true, born = bar_index, bx = b))
+    if gapOk and high < low[2] and low[2] - high >= minSize
+        box b = box.new(bar_index - 2, low[2], bar_index, high, border_color = fvgBd, bgcolor = fvgBg, border_style = line.style_dashed, text_size = size.tiny, text_halign = text.align_right)
+        fvgs.push(Zone.new(top = low[2], btm = high, bull = false, born = bar_index, bx = b))
+    while fvgs.size() > maxFvg
+        Zone old = fvgs.shift()
+        old.bx.delete()
+
+    // 5) Keluarkan sinyal kalau lolos filter sesi & kuota harian.
+    for isBuy in array.from(true, false)
+        Zone z = isBuy ? buyCand : sellCand
+        if not na(z) and sessOk and (maxPerDay == 0 or sigToday < maxPerDay)
+            Trade t = makeSignal(isBuy, z)
+            if not na(t)
+                trades.push(t)
+                nSignal  += 1
+                sigToday += 1
+                if isBuy
+                    buySig := true
+                else
+                    sellSig := true
+                alert(syminfo.ticker + " " + (isBuy ? "BUY" : "SELL") + " IFVG | Entry " + str.tostring(t.entry, format.mintick) + " | SL " + str.tostring(t.sl, format.mintick) + " | TP " + str.tostring(t.tp, format.mintick), alert.freq_once_per_bar_close)
+
+alertcondition(buySig, "IFVG BUY", "IFVG NAS100: BUY {{ticker}} @ {{close}}")
+alertcondition(sellSig, "IFVG SELL", "IFVG NAS100: SELL {{ticker}} @ {{close}}")
+
+// ───────────────────────────── Tabel statistik ─────────────────────────────
+var table stats = table.new(position.top_right, 2, 6, bgcolor = color.new(color.black, 20), border_width = 1, border_color = color.new(color.gray, 70))
+
+statRow(int r, string k, string v) =>
+    stats.cell(0, r, k, text_color = color.silver, text_size = size.small, text_halign = text.align_left)
+    stats.cell(1, r, v, text_color = color.white, text_size = size.small, text_halign = text.align_right)
+
+if showStats and barstate.islast
+    int closed = nWin + nLoss
+    statRow(0, "IFVG", syminfo.ticker)
+    statRow(1, "Sinyal", str.tostring(nSignal))
+    statRow(2, "Menang / Kalah", str.tostring(nWin) + " / " + str.tostring(nLoss))
+    statRow(3, "Winrate", closed > 0 ? str.tostring(100.0 * nWin / closed, "#.0") + "%" : "-")
+    statRow(4, "Net R (1:" + str.tostring(rr, "#.##") + ")", str.tostring(nWin * rr - nLoss, "#.##"))
+    statRow(5, "Masih jalan", str.tostring(trades.size()))
